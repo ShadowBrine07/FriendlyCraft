@@ -11,7 +11,8 @@ val mcVersion: String =
         ?: "1.21.1"
 
 val minecraftVersion: String =
-    (findProperty("minecraft_version") as String?)
+    (findProperty("minecraftVersion") as String?)
+        ?: (findProperty("minecraft_version") as String?)
         ?: mcVersion
 
 val yarnMappings: String? = findProperty("yarn_mappings") as String?
@@ -31,14 +32,13 @@ repositories {
 
 dependencies {
     minecraft("com.mojang:minecraft:$minecraftVersion")
-
     if (!yarnMappings.isNullOrBlank()) {
         mappings("net.fabricmc:yarn:$yarnMappings:v2")
     } else {
         mappings(loom.officialMojangMappings())
     }
 
-    modImplementation("net.fabricmc:fabric-loader:0.16.9")
+    modImplementation("net.fabricmc.fabric-api:fabric-loader:0.16.9")
 
     if (!fabricApiVersion.isNullOrBlank()) {
         modImplementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion")
@@ -60,4 +60,12 @@ java {
     withSourcesJar()
     sourceCompatibility = JavaVersion.VERSION_21
     targetCompatibility = JavaVersion.VERSION_21
+}
+
+tasks.jar {
+    archiveClassifier.set("dev")
+}
+
+tasks.named<Jar>("remapJar") {
+    archiveClassifier.set("")
 }
