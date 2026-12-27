@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.friendlycraft.mod.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "PlayerLoginMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
