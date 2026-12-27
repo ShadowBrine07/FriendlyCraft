@@ -1,4 +1,4 @@
-import org.gradle.api.plugins.BasePluginExtension
+import net.fabricmc.loom.task.RemapJarTask
 
 plugins {
     id("fabric-loom") version "1.9-SNAPSHOT"
@@ -16,12 +16,12 @@ val minecraftVersion: String =
         ?: mcVersion
 
 val yarnMappings: String? = findProperty("yarn_mappings") as String?
-val fabricApiVersion: String? = findProperty("fabric_api_version") as String?
+val fabricApiVersion: String? = findProperty("fabric_api") as String?
 
 version = minecraftVersion
 group = "com.shadowbrine.friendlycraft"
 
-configure<BasePluginExtension> {
+configure<org.gradle.api.plugins.BasePluginExtension> {
     archivesName.set("friendlycraft-$mcVersion")
 }
 
@@ -33,16 +33,12 @@ repositories {
 dependencies {
     minecraft("com.mojang:minecraft:$minecraftVersion")
     if (!yarnMappings.isNullOrBlank()) {
-        mappings("net.fabricmc:yarn:$yarnMappings:v2")
+        mappings("net.fabricmc.yarn:$yarnMappings")
     } else {
         mappings(loom.officialMojangMappings())
     }
 
-    modImplementation("net.fabricmc.fabric-api:fabric-loader:0.16.9")
-
-    if (!fabricApiVersion.isNullOrBlank()) {
-        modImplementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion")
-    }
+    modImplementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion")
 }
 
 tasks.processResources {
@@ -66,6 +62,6 @@ tasks.jar {
     archiveClassifier.set("dev")
 }
 
-tasks.named("remapJar") {
+tasks.named<RemapJarTask>("remapJar") {
     archiveClassifier.set("")
 }
