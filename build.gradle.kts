@@ -66,6 +66,6 @@ tasks.jar {
     archiveClassifier.set("dev")
 }
 
-tasks.named<Jar>("remapJar") {
+tasks.named<>("remapJar") {
     archiveClassifier.set("")
 }
