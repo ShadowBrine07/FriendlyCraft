@@ -3,17 +3,20 @@ package com.friendlycraft.mod.migration;
 import java.util.UUID;
 
 public final class HostMigrationManager {
+
     public enum State {
         IDLE,
         HANDOFF_PENDING,
-        RELAY_ACTIVE
+        MIGRATING,
+        COMPLETED
     }
 
     private static State state = State.IDLE;
     private static UUID currentHostId;
-    private static String worldVersionTag = "1.21.1";
+    private static String worldVersionTag = "1.21";
 
-    private HostMigrationManager() {}
+    private HostMigrationManager() {
+    }
 
     public static void init() {
         state = State.IDLE;
@@ -25,10 +28,12 @@ public final class HostMigrationManager {
         state = State.HANDOFF_PENDING;
     }
 
-    public static synchronized void markRelayActive() {
-        if (currentHostId != null) {
-            state = State.RELAY_ACTIVE;
-        }
+    public static synchronized void markMigrating() {
+        state = State.MIGRATING;
+    }
+
+    public static synchronized void completeMigration() {
+        state = State.COMPLETED;
     }
 
     public static synchronized State getState() {
