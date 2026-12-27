@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "friendlycraft",
+  "version": "${version}",
+  "name": "FriendlyCraft",
+  "description": "Multi-version Fabric mod for FriendlyCraft.",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.friendlycraft.mod.FriendlyCraftMod"
+    ]
+  },
+  "mixins": [
+    "friendlycraft.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.19",
+    "minecraft": ">=1.21 <=1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
