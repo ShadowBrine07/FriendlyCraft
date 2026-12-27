@@ -1,45 +1,63 @@
+import org.gradle.api.plugins.BasePluginExtension
+
 plugins {
-    id("dev.kikugie.stonecutter")
-    id("fabric-loom") version "1.9-SNAPSHOT" apply false
+    id("fabric-loom") version "1.9-SNAPSHOT"
+    kotlin("jvm") version "2.0.21"
 }
 
-val rootMcVersion: String =
-    (findProperty("mcVersion") as? String)
-        ?: stonecutter.current?.version
+val mcVersion: String =
+    (findProperty("mcVersion") as String?)
+        ?: (findProperty("minecraft_version") as String?)
         ?: "1.21.1"
 
-allprojects {
-    group = providers.gradleProperty("maven_group").getOrElse("com.shadowbrine.friendlycraft")
-    version = providers.gradleProperty("mod_version").getOrElse("0.1.0")
+val minecraftVersion: String =
+    (findProperty("minecraft_version") as String?)
+        ?: mcVersion
 
-    repositories {
-        mavenCentral()
-        maven("https://maven.fabricmc.net/")
+val yarnMappings: String? = findProperty("yarn_mappings") as String?
+val fabricApiVersion: String? = findProperty("fabric_api_version") as String?
+
+version = minecraftVersion
+group = "com.shadowbrine.friendlycraft"
+
+configure<BasePluginExtension> {
+    archivesName.set("friendlycraft-$mcVersion")
+}
+
+repositories {
+    mavenCentral()
+    maven("https://maven.fabricmc.net/")
+}
+
+dependencies {
+    minecraft("com.mojang:minecraft:$minecraftVersion")
+
+    if (!yarnMappings.isNullOrBlank()) {
+        mappings("net.fabricmc:yarn:$yarnMappings:v2")
+    } else {
+        mappings(loom.officialMojangMappings())
+    }
+
+    modImplementation("net.fabricmc:fabric-loader:0.16.9")
+
+    if (!fabricApiVersion.isNullOrBlank()) {
+        modImplementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion")
     }
 }
 
-subprojects {
-    apply(plugin = "fabric-loom")
-
-    val versionName = project.name
-    val mcVersion: String =
-        (findProperty("mcVersion") as? String)
-            ?: versionName.takeIf { it.startsWith("1.") }
-            ?: rootMcVersion
-
-    extra.set("mcVersion", mcVersion)
-
-    base {
-        archivesName.set("friendlycraft-$mcVersion")
+tasks.processResources {
+    inputs.property("version", project.version)
+    filesMatching("fabric.mod.json") {
+        expand("version" to project.version)
     }
+}
 
-    dependencies {
-        "minecraft"("com.mojang:minecraft:$mcVersion")
-        "mappings"("net.fabricmc:yarn:$mcVersion+build.1:v2")
-        "modImplementation"("net.fabricmc:fabric-loader:0.16.9")
-    }
+tasks.withType<JavaCompile>().configureEach {
+    options.release.set(21)
+}
 
-    tasks.withType<JavaCompile>().configureEach {
-        options.release.set(21)
-    }
+java {
+    withSourcesJar()
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
 }
