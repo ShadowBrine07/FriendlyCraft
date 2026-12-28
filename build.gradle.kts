@@ -14,12 +14,12 @@ val mcVersion: String =
 val minecraftVersion: String = mcVersion
 
 val loaderVersion: String =
-    prop("loader_version", "fabric_loader_version")
-        ?: error("Missing loader_version for :$mcVersion")
+    prop("loader_version", "fabric_loader_version") ?: "0.19.5"
 
 val fabricApiVersion: String =
     prop("fabric_api_version", "fabric_version", "fapi_version")
-        ?: error("Missing fabric_api_version for :$mcVersion")
+        ?: if (mcVersion == "1.21.10") "0.138.3+1.21.10"
+        else error("Missing fabric_api_version for :$mcVersion")
 
 val yarnMappings: String? =
     prop("yarn_mappings", "yarn_version")
