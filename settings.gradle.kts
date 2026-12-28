@@ -16,7 +16,6 @@ stonecutter {
     kotlinController = true
     shared {
         versions(
-            "1.21.1",
             "1.21.2",
             "1.21.3",
             "1.21.4",
@@ -28,7 +27,7 @@ stonecutter {
             "1.21.10",
             "1.21.11"
         )
-        vcsVersion = "1.21.1"
+        vcsVersion = "1.21.2"
     }
     create(rootProject)
 }
