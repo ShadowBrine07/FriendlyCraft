@@ -1,67 +1,89 @@
-import net.fabricmc.loom.task.RemapJarTask
+import dev.kikugie.stonecutter.build.StonecutterBuildExtension
 
 plugins {
-    id("fabric-loom") version "1.9-SNAPSHOT"
-    kotlin("jvm") version "2.0.21"
+    id("fabric-loom") version "1.9.2"
+    id("maven-publish")
 }
 
-val mcVersion: String =
-    (findProperty("mcVersion") as String?)
-        ?: (findProperty("minecraft_version") as String?)
-        ?: "1.21.1"
+val stonecutter = extensions.getByType<StonecutterBuildExtension>()
+val mcVersion: String = stonecutter.current.version
+
+fun prop(vararg keys: String): String? =
+    keys.firstNotNullOfOrNull { key ->
+        (findProperty(key) as? String)?.takeIf { it.isNotBlank() }
+    }
 
 val minecraftVersion: String =
-    (findProperty("minecraftVersion") as String?)
-        ?: (findProperty("minecraft_version") as String?)
-        ?: mcVersion
+    prop("minecraft_version", "mc_version") ?: mcVersion
 
-val yarnMappings: String? = findProperty("yarn_mappings") as String?
-val fabricApiVersion: String? = findProperty("fabric_api") as String?
+val loaderVersion: String =
+    prop("loader_version", "fabric_loader_version")
+        ?: error("Missing loader_version for :$mcVersion")
 
-version = minecraftVersion
-group = "com.shadowbrine.friendlycraft"
+val fabricApiVersion: String =
+    prop("fabric_api_version", "fabric_version", "fapi_version")
+        ?: error("Missing fabric_api_version for :$mcVersion")
 
-configure<org.gradle.api.plugins.BasePluginExtension> {
-    archivesName.set("friendlycraft-$mcVersion")
+val yarnMappings: String? =
+    prop("yarn_mappings", "yarn_version")
+
+base {
+    archivesName.set("${prop("archives_base_name") ?: "friendlycraft"}-$mcVersion")
 }
+
+version = "${prop("mod_version") ?: "0.1.0"}+$mcVersion"
+group = prop("maven_group") ?: "com.example.friendlycraft"
 
 repositories {
     mavenCentral()
     maven("https://maven.fabricmc.net/")
+    maven("https://maven.kikugie.dev/releases")
+    maven("https://maven.kikugie.dev/snapshots")
 }
 
 dependencies {
     minecraft("com.mojang:minecraft:$minecraftVersion")
-    if (!yarnMappings.isNullOrBlank()) {
-        mappings("net.fabricmc.yarn:$yarnMappings")
+
+    if (yarnMappings != null) {
+        mappings("net.fabricmc:yarn:$yarnMappings:v2")
     } else {
         mappings(loom.officialMojangMappings())
     }
 
+    modImplementation("net.fabricmc:fabric-loader:$loaderVersion")
     modImplementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion")
+}
+
+java {
+    toolchain {
+        languageVersion.set(JavaLanguageVersion.of(21))
+    }
+    withSourcesJar()
 }
 
 tasks.processResources {
     inputs.property("version", project.version)
+    inputs.property("minecraft_version", minecraftVersion)
+    inputs.property("loader_version", loaderVersion)
+
     filesMatching("fabric.mod.json") {
-        expand("version" to project.version)
+        expand(
+            "version" to project.version,
+            "minecraft_version" to minecraftVersion,
+            "loader_version" to loaderVersion
+        )
     }
 }
 
 tasks.withType<JavaCompile>().configureEach {
     options.release.set(21)
+    options.encoding = "UTF-8"
 }
 
-java {
-    withSourcesJar()
-    sourceCompatibility = JavaVersion.VERSION_21
-    targetCompatibility = JavaVersion.VERSION_21
-}
-
-tasks.jar {
-    archiveClassifier.set("dev")
-}
-
-tasks.named<RemapJarTask>("remapJar") {
-    archiveClassifier.set("")
+publishing {
+    publications {
+        create<MavenPublication>("mavenJava") {
+            from(components["java"])
+        }
+    }
 }
